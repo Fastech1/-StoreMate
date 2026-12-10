@@ -11,32 +11,65 @@
 *{box-sizing:border-box;font-family:Arial} body{margin:0;background:#F6F7F9;padding-bottom:90px}
 header{background:#0F9D58;color:#fff;padding:16px} header h1{margin:0;font-size:24px} header p{margin:2px 0 0;opacity:.9;font-size:13px}
 .cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:12px}
-.card{background:#fff;padding:12px;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)} .card b{font-size:17px} .card span{font-size:12px;color:#666}
-.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd;z-index:10}
-.tabs button{flex:1;padding:14px 0;border:0;background:#fff;font-weight:bold} .tabs button.active{color:#0F9D58;border-top:3px solid #0F9D58}
+.card{background:#fff;padding:12px;border-radius:12px} .card b{font-size:17px} .card span{font-size:12px;color:#666}
+.card.debt{background:#FFF3E0;border:1px solid #FFB74D}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd;z-index:10;overflow-x:auto}
+.tabs button{flex:1;padding:13px 2px;border:0;background:#fff;font-weight:bold;font-size:12px;white-space:nowrap} .tabs button.active{color:#0F9D58;border-top:3px solid #0F9D58}
 .section{display:none;padding:12px} .section.active{display:block}
 input,select{width:100%;padding:11px;margin:6px 0;border:1px solid #ddd;border-radius:8px}
 .btn{width:100%;padding:12px;background:#0F9D58;color:#fff;border:0;border-radius:10px;font-weight:bold;margin-top:6px}
-.btn2{background:#111} .btn-scan{background:#FF8A00}
+.btn2{background:#111} .btn-scan{background:#FF8A00} .btn-pay{background:#1976D2}
 .item{background:#fff;padding:12px;border-radius:10px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
 .low{color:#D32F2F;font-weight:bold} .ok{color:#0F9D58}
 #reader{width:100%;display:none;margin-top:10px;border-radius:12px;overflow:hidden}
-.scan-box{background:#FFF3E0;padding:10px;border-radius:10px;margin:8px 0;font-size:13px}
+.setup{position:fixed;inset:0;background:#0F9D58;z-index:99;padding:20px;color:#fff;overflow:auto}
+.setup-box{background:#fff;color:#222;padding:18px;border-radius:16px;margin-top:12px}
+.setup h2{margin:0} .setup p{opacity:.9}
 </style>
 </head>
 <body>
-<header><h1>StoreMate</h1><p>Manage Stock, Sales & Customers.</p></header>
+
+<!-- STORE SETUP - Shows only first time -->
+<div id="setupScreen" class="setup" style="display:none">
+<h2>Welcome to StoreMate 👋</h2>
+<p>Let's set up your shop in 30 seconds.</p>
+<div class="setup-box">
+<h3>Your Store Details</h3>
+<input id="setupStoreName" placeholder="Store Name e.g. Mama Nkechi Store">
+<select id="setupBusinessType">
+<option value="">Select Business Type</option>
+<option>Provision Store</option>
+<option>Supermarket / Mini Mart</option>
+<option>Pharmacy / Chemist</option>
+<option>Boutique / Fashion</option>
+<option>Electronics / Phone Accessories</option>
+<option>Food / Restaurant / Bakery</option>
+<option>Cosmetics / Beauty Shop</option>
+<option>Hardware / Building Materials</option>
+<option>Bookshop / Stationery</option>
+<option>Other Business</option>
+</select>
+<input id="setupOwner" placeholder="Owner Name e.g. Chinedu">
+<input id="setupPhone" placeholder="Phone Number">
+<button class="btn" onclick="saveSetup()">Save & Start Selling →</button>
+</div>
+</div>
+
+<header>
+<h1 id="headerStoreName">StoreMate</h1>
+<p id="headerBusinessType">Manage Stock, Sales & Customers.</p>
+<button onclick="editSetup()" style="background:rgba(255,255,255,.2);border:0;color:#fff;padding:6px 10px;border-radius:20px;margin-top:8px;font-size:12px">✏️ Edit Store Info</button>
+</header>
 
 <div class="cards">
 <div class="card"><b id="totalSales">₦0</b><br><span>Today Sales</span></div>
 <div class="card"><b id="totalItems">0</b><br><span>Items</span></div>
-<div class="card"><b id="totalCustomers">0</b><br><span>Customers</span></div>
+<div class="card debt"><b id="totalDebt">₦0</b><br><span>Debtors Owe You</span></div>
 </div>
 
 <!-- INVENTORY -->
 <div id="tab-inventory" class="section active">
 <h3>Inventory</h3>
-<div class="scan-box">📷 Scan barcode to auto-fill item code</div>
 <button class="btn btn-scan" onclick="startScan('add')">📷 Scan Barcode to Add Item</button>
 <div id="reader"></div>
 <input id="itemBarcode" placeholder="Barcode (scan or type)">
@@ -64,9 +97,23 @@ input,select{width:100%;padding:11px;margin:6px 0;border:1px solid #ddd;border-r
 <h3>Customer Manager</h3>
 <input id="custName" placeholder="Customer name">
 <input id="custPhone" placeholder="Phone number">
-<input id="custDebt" type="number" placeholder="Debt / Credit ₦ (optional)">
 <button class="btn" onclick="addCustomer()">+ Add Customer</button>
 <div id="customerList"></div>
+</div>
+
+<!-- DEBTORS BOOK -->
+<div id="tab-debtors" class="section">
+<h3>📒 Debtors Book</h3>
+<p>People who bought on credit and owe you.</p>
+<p>Total Owed: <b id="debtTotalBig" style="color:#D32F2F">₦0</b></p>
+<select id="debtorSelect"></select>
+<input id="debtAmount" type="number" placeholder="Amount they owe / borrowed ₦">
+<input id="debtNote" placeholder="Note e.g. 2 bags rice on credit">
+<button class="btn" style="background:#D32F2F" onclick="addDebt()">+ Add Debt</button>
+<input id="payAmount" type="number" placeholder="Payment amount ₦">
+<button class="btn btn-pay" onclick="payDebt()">✓ Record Payment</button>
+<div id="debtList"></div>
+<div id="debtHistory"></div>
 </div>
 
 <!-- REPORTS -->
@@ -82,52 +129,40 @@ input,select{width:100%;padding:11px;margin:6px 0;border:1px solid #ddd;border-r
 <button id="btn-inventory" class="active" onclick="showTab('inventory')">Inventory</button>
 <button id="btn-sales" onclick="showTab('sales')">Sales</button>
 <button id="btn-customers" onclick="showTab('customers')">Customers</button>
+<button id="btn-debtors" onclick="showTab('debtors')">Debtors</button>
 <button id="btn-reports" onclick="showTab('reports')">Reports</button>
 </div>
 
 <script>
+let store = JSON.parse(localStorage.getItem('storemate_store')||'null');
 let items = JSON.parse(localStorage.getItem('storemate_items')||'[]');
 let sales = JSON.parse(localStorage.getItem('storemate_sales')||'[]');
 let customers = JSON.parse(localStorage.getItem('storemate_customers')||'[]');
-let cart = [];
-let html5Qr = null;
-let scanMode = 'add';
+let debts = JSON.parse(localStorage.getItem('storemate_debts')||'[]');
+let cart = []; let html5Qr=null; let scanMode='add';
 
-function save(){localStorage.setItem('storemate_items',JSON.stringify(items));localStorage.setItem('storemate_sales',JSON.stringify(sales));localStorage.setItem('storemate_customers',JSON.stringify(customers));render();}
+function checkSetup(){ if(!store){document.getElementById('setupScreen').style.display='block';} else {document.getElementById('headerStoreName').innerText=store.name; document.getElementById('headerBusinessType').innerText=store.type+' • '+store.owner; document.title=store.name+' - StoreMate';} }
+function saveSetup(){let n=document.getElementById('setupStoreName').value,t=document.getElementById('setupBusinessType').value,o=document.getElementById('setupOwner').value,p=document.getElementById('setupPhone').value; if(!n||!t) return alert('Enter Store Name and Business Type'); store={name:n,type:t,owner:o,phone:p}; localStorage.setItem('storemate_store',JSON.stringify(store)); document.getElementById('setupScreen').style.display='none'; checkSetup(); }
+function editSetup(){document.getElementById('setupScreen').style.display='block'; if(store){document.getElementById('setupStoreName').value=store.name; document.getElementById('setupBusinessType').value=store.type; document.getElementById('setupOwner').value=store.owner||''; document.getElementById('setupPhone').value=store.phone||'';}}
+
+function save(){localStorage.setItem('storemate_items',JSON.stringify(items));localStorage.setItem('storemate_sales',JSON.stringify(sales));localStorage.setItem('storemate_customers',JSON.stringify(customers));localStorage.setItem('storemate_debts',JSON.stringify(debts));render();}
 function showTab(t){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));document.getElementById('tab-'+t).classList.add('active');document.getElementById('btn-'+t).classList.add('active');stopScan();}
 function addItem(){let b=document.getElementById('itemBarcode').value,n=document.getElementById('itemName').value,p=+document.getElementById('itemPrice').value,s=+document.getElementById('itemStock').value;if(!n||!p)return alert('Enter name and price');items.push({barcode:b,name:n,price:p,stock:s});save();document.getElementById('itemBarcode').value='';document.getElementById('itemName').value='';document.getElementById('itemPrice').value='';document.getElementById('itemStock').value='';}
-function addCustomer(){let n=document.getElementById('custName').value,ph=document.getElementById('custPhone').value,d=+document.getElementById('custDebt').value||0;if(!n)return alert('Enter name');customers.push({name:n,phone:ph,debt:d});save();document.getElementById('custName').value='';document.getElementById('custPhone').value='';document.getElementById('custDebt').value='';}
+function addCustomer(){let n=document.getElementById('custName').value,ph=document.getElementById('custPhone').value;if(!n)return alert('Enter name');customers.push({name:n,phone:ph});save();document.getElementById('custName').value='';document.getElementById('custPhone').value='';}
+function addDebt(){let cust=document.getElementById('debtorSelect').value,amt=+document.getElementById('debtAmount').value,note=document.getElementById('debtNote').value;if(!cust||!amt)return alert('Select customer and amount');debts.push({customer:cust,amount:amt,note:note,date:new Date().toLocaleString(),type:'debt'});save();document.getElementById('debtAmount').value='';document.getElementById('debtNote').value='';alert('Debt added');}
+function payDebt(){let cust=document.getElementById('debtorSelect').value,amt=+document.getElementById('payAmount').value;if(!cust||!amt)return alert('Select customer and payment');debts.push({customer:cust,amount:-amt,note:'Payment',date:new Date().toLocaleString(),type:'payment'});save();document.getElementById('payAmount').value='';alert('Payment recorded');}
 function addToCart(i){if(items[i].stock<=0)return alert('Out of stock');cart.push(items[i]);items[i].stock--;save();renderCart();}
 function renderCart(){let t=cart.reduce((a,c)=>a+c.price,0);document.getElementById('cartTotal').innerText='₦'+t.toLocaleString();}
 function checkout(){if(!cart.length)return alert('Cart empty');let total=cart.reduce((a,c)=>a+c.price,0);let cust=document.getElementById('saleCustomer').value;sales.push({date:new Date().toLocaleString(),customer:cust,total:total,items:cart.map(c=>c.name).join(', ')});cart=[];save();renderCart();alert('Sale saved ₦'+total.toLocaleString());}
 function clearCart(){cart=[];renderCart();}
-function exportData(){let data=JSON.stringify({items,sales,customers},null,2);let blob=new Blob([data],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='storemate-backup.json';a.click();}
+function exportData(){let data=JSON.stringify({store,items,sales,customers,debts},null,2);let blob=new Blob([data],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='storemate-backup.json';a.click();}
 function clearAll(){if(confirm('Delete all data?')){localStorage.clear();location.reload();}}
 
-// BARCODE SCANNER
-async function startScan(mode){
-scanMode=mode;
-document.getElementById('reader').style.display='block';
-if(html5Qr){try{await html5Qr.stop();}catch(e){}}
-html5Qr=new Html5Qrcode("reader");
-try{
-await html5Qr.start({facingMode:"environment"},{fps:10,qrbox:{width:250,height:150}},onScan);
-}catch(e){alert('Camera error: Allow camera permission and use HTTPS link');}
-}
-async function stopScan(){if(html5Qr){try{await html5Qr.stop();}catch(e){} document.getElementById('reader').style.display='none';}}
-function onScan(decodedText){
-stopScan();
-if(scanMode==='add'){
-document.getElementById('itemBarcode').value=decodedText;
-let found=items.find(i=>i.barcode===decodedText);
-if(found){alert('Found: '+found.name+' - ₦'+found.price);document.getElementById('itemName').value=found.name;document.getElementById('itemPrice').value=found.price;}
-else{alert('New barcode: '+decodedText+' - Enter name & price');}
-} else {
-let idx=items.findIndex(i=>i.barcode===decodedText);
-if(idx>-1){addToCart(idx);alert('Added: '+items[idx].name);}
-else{alert('Barcode not found. Add it in Inventory first: '+decodedText);}
-}
-}
+// SCANNER
+async function startScan(mode){scanMode=mode;document.getElementById('reader').style.display='block';if(html5Qr){try{await html5Qr.stop();}catch(e){}}html5Qr=new Html5Qrcode("reader");try{await html5Qr.start({facingMode:"environment"},{fps:10,qrbox:{width:250,height:150}},onScan);}catch(e){alert('Allow camera permission and use HTTPS link');}}
+async function stopScan(){if(html5Qr){try{await html5Qr.stop();}catch(e){}document.getElementById('reader').style.display='none';}}
+function onScan(txt){stopScan();if(scanMode==='add'){document.getElementById('itemBarcode').value=txt;let f=items.find(i=>i.barcode===txt);if(f){alert('Found: '+f.name);document.getElementById('itemName').value=f.name;document.getElementById('itemPrice').value=f.price;}else alert('New barcode: '+txt);}else{let idx=items.findIndex(i=>i.barcode===txt);if(idx>-1){addToCart(idx);alert('Added: '+items[idx].name);}else alert('Not found. Add it first: '+txt);}}
+
 function render(){
 document.getElementById('totalItems').innerText=items.length;
 document.getElementById('totalCustomers').innerText=customers.length;
@@ -135,13 +170,21 @@ let today=new Date().toLocaleDateString();let todayTotal=sales.filter(s=>new Dat
 document.getElementById('totalSales').innerText='₦'+todayTotal.toLocaleString();
 document.getElementById('allTime').innerText='₦'+sales.reduce((a,s)=>a+s.total,0).toLocaleString();
 document.getElementById('transCount').innerText=sales.length;
-document.getElementById('itemList').innerHTML=items.map((it,i)=>`<div class="item"><div><b>${it.name}</b><br>₦${it.price.toLocaleString()} • Stock: <span class="${it.stock<=5?'low':'ok'}">${it.stock}</span>${it.stock<=5?' • LOW':''}<br><small>${it.barcode?'Barcode: '+it.barcode:''}</small></div><button onclick="items.splice(${i},1);save()">Delete</button></div>`).join('');
+let totalDebt=debts.reduce((a,d)=>a+d.amount,0);
+document.getElementById('totalDebt').innerText='₦'+totalDebt.toLocaleString();
+document.getElementById('debtTotalBig').innerText='₦'+totalDebt.toLocaleString();
+document.getElementById('itemList').innerHTML=items.map((it,i)=>`<div class="item"><div><b>${it.name}</b><br>₦${it.price.toLocaleString()} • Stock: <span class="${it.stock<=5?'low':'ok'}">${it.stock}</span><br><small>${it.barcode?'Barcode: '+it.barcode:''}</small></div><button onclick="items.splice(${i},1);save()">Delete</button></div>`).join('');
 document.getElementById('saleList').innerHTML=items.map((it,i)=>`<div class="item"><div><b>${it.name}</b><br>₦${it.price.toLocaleString()} • Stock ${it.stock}</div><button onclick="addToCart(${i})">+ Sell</button></div>`).join('');
-document.getElementById('customerList').innerHTML=customers.map((c,i)=>`<div class="item"><div><b>${c.name}</b><br>${c.phone||''} ${c.debt?'<br>Debt: ₦'+c.debt.toLocaleString():''}</div><button onclick="customers.splice(${i},1);save()">Delete</button></div>`).join('');
+document.getElementById('customerList').innerHTML=customers.map((c,i)=>`<div class="item"><div><b>${c.name}</b><br>${c.phone||''}</div><button onclick="customers.splice(${i},1);save()">Delete</button></div>`).join('');
 document.getElementById('saleCustomer').innerHTML='<option>Walk-in Customer</option>'+customers.map(c=>`<option>${c.name}</option>`).join('');
+document.getElementById('debtorSelect').innerHTML=customers.length?customers.map(c=>`<option>${c.name}</option>`).join(''):'<option>Add customer first</option>';
+// Debtors summary per person
+let per={}; debts.forEach(d=>{per[d.customer]=(per[d.customer]||0)+d.amount;});
+document.getElementById('debtList').innerHTML='<h4>Who Owes You</h4>'+Object.keys(per).map(name=>`<div class="item"><div><b>${name}</b><br><span style="color:${per[name]>0?'#D32F2F':'#0F9D58'}">${per[name]>0?'Owes ₦'+per[name].toLocaleString():'Paid Up ✓'}</span></div></div>`).join('')||'<p>No debts yet</p>';
+document.getElementById('debtHistory').innerHTML='<h4>Debt History</h4>'+debts.slice(-20).reverse().map(d=>`<div class="item"><div><b>${d.customer}</b> • ${d.type==='debt'?'Borrowed':'Paid'} ₦${Math.abs(d.amount).toLocaleString()}<br><small>${d.note} • ${d.date}</small></div></div>`).join('');
 document.getElementById('salesHistory').innerHTML='<h3>Recent Sales</h3>'+sales.slice(-10).reverse().map(s=>`<div class="item"><div><b>₦${s.total.toLocaleString()}</b><br>${s.customer} • ${s.date}<br><small>${s.items}</small></div></div>`).join('');
 }
-render();
+checkSetup(); render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
 </script>
 </body>
